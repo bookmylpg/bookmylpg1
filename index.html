@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sri Hari Gas Agency - Customer Portal</title>
+    <style>
+        body { font-family: 'Segoe UI', Arial, sans-serif; background-color: #f7f9fc; margin: 0; padding: 0; color: #333; }
+        .app-container { max-width: 450px; margin: 0 auto; background: white; min-height: 100vh; box-shadow: 0 0 20px rgba(0,0,0,0.05); display: flex; flex-direction: column; }
+        
+        header { background: linear-gradient(135deg, #ff4e50, #f9d423); color: white; padding: 30px 20px; text-align: center; border-bottom-left-radius: 25px; border-bottom-right-radius: 25px; }
+        header h1 { margin: 0; font-size: 26px; font-weight: 700; text-shadow: 1px 1px 3px rgba(0,0,0,0.1); }
+        header p { margin: 8px 0 0 0; opacity: 0.9; font-size: 14px; }
+
+        .content { padding: 20px; flex: 1; }
+        .card { background: white; padding: 20px; border-radius: 15px; box-shadow: 0 4px 12px rgba(0,0,0,0.05); margin-bottom: 20px; border: 1px solid #edf2f7; }
+        h2 { font-size: 18px; margin-top: 0; color: #2d3748; display: flex; align-items: center; gap: 8px; }
+        
+        .form-group { margin-bottom: 15px; }
+        label { display: block; margin-bottom: 6px; font-size: 13px; font-weight: 600; color: #4a5568; }
+        input, select { width: 100%; padding: 12px; border: 1px solid #cbd5e0; border-radius: 8px; box-sizing: border-box; font-size: 14px; transition: all 0.2s; }
+        input:focus, select:focus { border-color: #ff4e50; outline: none; box-shadow: 0 0 0 3px rgba(255, 78, 80, 0.15); }
+        
+        button { background: #ff4e50; color: white; border: none; padding: 14px; font-size: 16px; border-radius: 8px; cursor: pointer; font-weight: bold; width: 100%; transition: transform 0.1s, background 0.2s; }
+        button:hover { background: #e03e40; }
+        button:active { transform: scale(0.98); }
+
+        .track-box { border-left: 4px solid #ff4e50; padding-left: 15px; margin-top: 15px; display: none; }
+        .status-text { font-weight: bold; color: #ff4e50; text-transform: uppercase; }
+    </style>
+</head>
+<body>
+
+<div class="app-container">
+    <header>
+        <h1>Sri Hari Gas Agency</h1>
+        <p>Quick LPG Booking & Live Tracking</p>
+    </header>
+
+    <div class="content">
+        <!-- BOOKING CARD -->
+        <div class="card">
+            <h2>🔥 Book Your Cylinder</h2>
+            <form id="bookingForm">
+                <div class="form-group">
+                    <label for="customerName">Full Name</label>
+                    <input type="text" id="customerName" placeholder="Your name as registered" required>
+                </div>
+                <div class="form-group">
+                    <label for="cylinderType">Select Size</label>
+                    <select id="cylinderType">
+                        <option value="Domestic (14.2kg)">Domestic Cylinder (14.2 kg)</option>
+                        <option value="Commercial (19kg)">Commercial Cylinder (19 kg)</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label for="deliveryAddress">Delivery Address</label>
+                    <input type="text" id="deliveryAddress" placeholder="Flat No, Street, Landmark" required>
+                </div>
+                <button type="submit">Book Now</button>
+            </form>
+        </div>
+
+        <!-- TRACKING CARD -->
+        <div class="card">
+            <h2>📦 Track My Delivery</h2>
+            <div class="form-group">
+                <label for="trackOrderId">Enter Order ID</label>
+                <input type="number" id="trackOrderId" placeholder="e.g. 1">
+            </div>
+            <button type="button" id="trackBtn" style="background: #2d3748;">Check Live Status</button>
+            
+            <div id="trackResult" class="track-box">
+                <p><strong>Customer:</strong> <span id="resName"></span></p>
+                <p><strong>Status:</strong> <span id="resStatus" class="status-text"></span></p>
+                <p><strong>Address:</strong> <span id="resAddress"></span></p>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    const BACKEND_URL = 'http://127.0.0.1:8000';
+
+    // Handle Cylinder Booking
+    document.getElementById('bookingForm').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const orderData = {
+            customer_name: document.getElementById('customerName').value,
+            cylinder_type: document.getElementById('cylinderType').value,
+            delivery_address: document.getElementById('deliveryAddress').value
+        };
+
+        try {
+            const response = await fetch(`${BACKEND_URL}/orders/`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(orderData)
+            });
+            const data = await response.json();
+
+            if (response.ok) {
+                alert(`🎉 Order Booked Successfully!\n\nYour Order ID is: ${data.id}\nPlease save this number to track your delivery.`);
+                document.getElementById('bookingForm').reset();
+            } else {
+                alert('Booking failed. Please try again.');
+            }
+        } catch (error) {
+            alert('Cannot connect to server. Ensure your backend is running.');
+        }
+    });
+
+    // Handle Live Order Tracking
+    document.getElementById('trackBtn').addEventListener('click', async () => {
+        const orderId = document.getElementById('trackOrderId').value;
+        if (!orderId) return alert('Please enter an Order ID first.');
+
+        try {
+            const response = await fetch(`${BACKEND_URL}/orders/${orderId}`);
+            if (response.ok) {
+                const data = await response.json();
+                document.getElementById('resName').innerText = data.customer_name;
+                document.getElementById('resStatus').innerText = data.status;
+                document.getElementById('resAddress').innerText = data.delivery_address;
+                document.getElementById('trackResult').style.display = 'block';
+            } else {
+                alert('🔍 Order ID not found. Double check your number.');
+                document.getElementById('trackResult').style.display = 'none';
+            }
+        } catch (error) {
+            alert('Cannot connect to server.');
+        }
+    });
+</script>
+
+</body>
+</html>
